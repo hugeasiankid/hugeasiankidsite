@@ -75,8 +75,8 @@
 
 <div class="now-playing">
   
-  <div id="dynamic-album" data-album-id="1502476612">
-    <span style="color: #555555; font-size: 14px;">loading album...</span>
+  <div id="dynamic-album" aria-live="polite" data-album-id="1502476612">
+    <span style="color: #bbb; font-size: 14px;">loading album...</span>
   </div>
   
   <span class="caption">listenin</span>
@@ -110,15 +110,31 @@ hugeasiankid.com
   const modal = document.getElementById("music-modal");
   const closeModal = document.getElementById("close-modal");
 
-  // 1. Fetch from Apple to get the Cover Art
-  fetch(`https://itunes.apple.com/lookup?id=${albumId}&entity=album&country=us`)
-    .then(response => response.json())
+  function trustedUrl(value, domain) {
+    const url = new URL(value);
+    if (url.protocol !== "https:" ||
+        !(url.hostname === domain || url.hostname.endsWith("." + domain))) {
+      throw new Error("Unexpected album link");
+    }
+    return url.href;
+  }
+
+  function unavailable() {
+    const link = document.createElement("a");
+    link.href = "https://music.apple.com/us/album/" + encodeURIComponent(albumId);
+    link.textContent = "open album on Apple Music";
+    albumContainer.replaceChildren(link);
+  }
+
+  fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(albumId)}&entity=album&country=us`,
+        { signal: AbortSignal.timeout(8000) })
+    .then(response => {
+      if (!response.ok) throw new Error("Album lookup failed");
+      return response.json();
+    })
     .then(data => {
-      if (data.results.length > 0) {
         const album = data.results[0];
-        
-        const highResCover = album.artworkUrl100.replace('100x100bb', '1000x1000bb');
-        const cleanAppleUrl = album.collectionViewUrl.split('?')[0];
+        const cleanAppleUrl = trustedUrl(album.collectionViewUrl, "apple.com").split("?")[0];
         const searchQuery = encodeURIComponent(album.artistName + " " + album.collectionName);
         
         // DEFAULT FALLBACKS: Set buttons to search mode immediately just in case
@@ -134,26 +150,38 @@ hugeasiankid.com
           .then(songlinkData => {
             const platforms = songlinkData.linksByPlatform;
             
-            // MAGIC: If a direct link exists, silently overwrite the search link!
-            if (platforms.spotify) document.getElementById("link-spotify").href = platforms.spotify.url;
-            if (platforms.youtubeMusic) document.getElementById("link-youtube").href = platforms.youtubeMusic.url;
-            if (platforms.tidal) document.getElementById("link-tidal").href = platforms.tidal.url;
-            if (platforms.qobuz) document.getElementById("link-qobuz").href = platforms.qobuz.url;
+            for (const [platform, id, domain] of [
+              ["spotify", "spotify", "spotify.com"],
+              ["youtubeMusic", "youtube", "youtube.com"],
+              ["tidal", "tidal", "tidal.com"],
+              ["qobuz", "qobuz", "qobuz.com"]
+            ]) {
+              if (!platforms[platform]) continue;
+              try {
+                document.getElementById("link-" + id).href =
+                  trustedUrl(platforms[platform].url, domain);
+              } catch {
+                // Keep the search link for unexpected destinations.
+              }
+            }
           })
-          .catch(err => console.log("Direct links not found, using search fallbacks."));
+          .catch(() => {}); // Search links already work without Songlink.
 
-        // Load the image and attach the pop-up click event
-        albumContainer.innerHTML = `
-          <img src="${highResCover}" alt="album cover" style="cursor: pointer;" id="cover-trigger">
-        `;
+        const trigger = document.createElement("button");
+        trigger.id = "cover-trigger";
+        trigger.textContent = "choose a streaming service";
+        trigger.onclick = () => { modal.style.display = "flex"; };
+        albumContainer.replaceChildren(trigger);
 
-        document.getElementById("cover-trigger").onclick = function() {
-          modal.style.display = "flex";
+        const cover = new Image();
+        cover.alt = album.collectionName + " by " + album.artistName;
+        cover.onload = () => trigger.replaceChildren(cover);
+        if (album.artworkUrl100) {
+          cover.src = trustedUrl(album.artworkUrl100, "mzstatic.com")
+            .replace("100x100bb", "1000x1000bb");
         }
-      } else {
-        albumContainer.innerHTML = `<span style="color: #ff5555;">album not found! check the ID number.</span>`;
-      }
-    });
+    })
+    .catch(unavailable);
 
   // Close the pop-up when the X is clicked
   closeModal.onclick = function() {

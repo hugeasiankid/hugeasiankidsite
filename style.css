@@ -120,3 +120,37 @@ body.terminal-mode img {
   font-style: italic; /* Makes the "listenin" text italicized */ 
   color: #cccccc; /* Fades the text slightly */ 
 }
+
+@media (max-width: 440px) {
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 12px;
+    font-size: clamp(16px, 5vw, 19px);
+  }
+  nav a { margin: 0; line-height: 44px; }
+}
+
+.ask-form { max-width: 480px; margin: auto; text-align: right; }
+.ask-form textarea, .ask-form button {
+  font: inherit;
+  border: 1px solid #aaa;
+  background: black;
+  color: white;
+  padding: 10px 16px;
+}
+.ask-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  margin-bottom: 10px;
+}
+.ask-form textarea::placeholder { color: #bbb; }
+.ask-form button { cursor: pointer; }
+.ask-form button:hover, .ask-form button:focus-visible {
+  background: white;
+  color: black;
+}
+#cover-trigger { background: transparent; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }

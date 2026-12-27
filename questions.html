@@ -19,9 +19,9 @@
 </nav>
 
 <form id="ask-form" action="https://formspree.io/f/xpqglynv" method="POST" class="ask-form">
-  <textarea name="question" placeholder="ask a question..." required></textarea>
+  <textarea aria-label="ask a question" rows="3" name="question" placeholder="ask a question..." required></textarea>
   <button type="submit">submit</button>
-  <p id="form-status" style="display: none; margin-top: 10px;"></p>
+  <p role="status" id="form-status" style="display: none; margin-top: 10px;"></p>
 </form>
 
 <script>
